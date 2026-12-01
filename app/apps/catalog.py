@@ -328,7 +328,7 @@ SPECS = (
                r'"tag_name":\s*"v?([\d.]+(?:-[A-Za-z0-9.]+)?)'),
          url("https://github.com/wm94i/Work-Review/releases/download/v{version}/Work_Review_{version}_x64-setup.exe"),
          installer("/S"),
-         post=(kill("Work_Review.exe"),)),
+         post=(kill("Work_Review.exe"), remove_shortcut("Work Review"))),
 
     make("workbuddy", "WorkBuddy", "效率", "https://www.workbuddy.cn/",
          "WorkBuddy", exe("WorkBuddy.exe"),
