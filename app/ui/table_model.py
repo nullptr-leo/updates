@@ -13,8 +13,8 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor
 
 from ..core.models import (
-    ACTIVE_PHASES, ERROR_PHASES, SUCCESS_PHASES, AppSpec, ErrorInfo, Phase,
-    ProgressEvent,
+    ACTIVE_PHASES, ERROR_PHASES, SUCCESS_PHASES, TERMINAL_PHASES, AppSpec,
+    ErrorInfo, Phase, ProgressEvent, has_local_version,
 )
 
 COLUMNS = ("名称", "分类", "本地版本", "最新版本", "状态", "上次检查")
@@ -44,6 +44,10 @@ class AppRow:
         return min(100.0, self.current * 100.0 / self.total)
 
     @property
+    def has_local(self) -> bool:
+        return has_local_version(self.local)
+
+    @property
     def status_text(self) -> str:
         if self.phase == Phase.FAILED:
             if not self.message:
@@ -58,7 +62,8 @@ class AppRow:
             return "已取消"
         if self.phase == Phase.MANUAL:
             return "需手动更新"
-        if self.needs_update and self.phase in (Phase.IDLE, Phase.DONE):
+        if (self.needs_update and self.has_local
+                and self.phase in (Phase.IDLE, Phase.DONE)):
             return "可更新"
         if self.phase == Phase.DOWNLOADING and self.message:
             return f"下载中 ({self.message})"
@@ -76,7 +81,7 @@ class AppRow:
             return "success"
         if self.phase in ACTIVE_PHASES:
             return "running"
-        if self.needs_update:
+        if self.needs_update and self.has_local:
             return "update"
         return "idle"
 
@@ -176,6 +181,8 @@ class AppTableModel(QAbstractTableModel):
         row.message = ev.message
         if ev.local_version:
             row.local = ev.local_version
+        elif ev.finished and ev.phase == Phase.SKIPPED:
+            row.local = ""
         if ev.remote_version:
             row.remote = ev.remote_version
         if ev.needs_update is not None:
@@ -199,8 +206,14 @@ class AppTableModel(QAbstractTableModel):
             row = self._rows[i]
             row.local = entry.get("local", "") or ""
             row.remote = entry.get("remote", "") or ""
-            row.needs_update = entry.get("needs_update")
             row.checked_at = float(entry.get("checked_at") or 0)
+            row.needs_update = entry.get("needs_update")
+            try:
+                cached_phase = Phase(entry.get("phase") or "")
+            except ValueError:
+                cached_phase = None
+            row.phase = (cached_phase if cached_phase in TERMINAL_PHASES
+                         else Phase.IDLE)
         if self._rows:
             self.dataChanged.emit(self.index(0, 0),
                                   self.index(len(self._rows) - 1,
@@ -285,7 +298,7 @@ class AppFilterProxyModel(QSortFilterProxyModel):
         ):
             return False
         kind = self._kind
-        if kind == "可更新" and not row.needs_update:
+        if kind == "可更新" and not (row.needs_update and row.has_local):
             return False
         if kind == "运行中" and row.phase not in ACTIVE_PHASES:
             return False

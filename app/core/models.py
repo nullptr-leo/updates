@@ -78,6 +78,11 @@ TERMINAL_PHASES = frozenset({
 SUCCESS_PHASES = frozenset({Phase.DONE, Phase.UPTODATE, Phase.DOWNLOADED})
 ERROR_PHASES = frozenset({Phase.FAILED, Phase.CANCELLED, Phase.SKIPPED})
 
+
+def has_local_version(value: str) -> bool:
+    """Whether a displayed local version represents a real installed copy."""
+    return bool(value) and value != "—"
+
 # Phase levels control activity-log visibility. DEBUG records are still kept
 # in the buffer and shown when the log filter is switched to "详细".
 PHASE_LOG_LEVEL: dict[Phase, LogLevel] = {

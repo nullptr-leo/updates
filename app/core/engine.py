@@ -435,6 +435,7 @@ class UpdateEngine:
                       local: str, remote: str) -> None:
         if phase == Phase.CANCELLED:
             self.log.info("[%s] 任务已取消", spec.id)
+            cache.update_app_cache(spec.id, phase=phase.value)
             self._send(
                 spec, phase, message="已取消", local_version=local,
                 remote_version=remote, finished=True,
@@ -443,6 +444,7 @@ class UpdateEngine:
             return
         self.log.error("[%s] %s: %s\n%s", spec.id, phase.value, exc,
                        traceback.format_exc())
+        cache.update_app_cache(spec.id, phase=phase.value)
         self._send(
             spec, phase, message=_friendly(exc),
             local_version=local, remote_version=remote, finished=True,
@@ -543,18 +545,21 @@ class UpdateEngine:
                         phase, message = Phase.DONE, "检查完成"
                     else:
                         phase, message = Phase.UPTODATE, ""
+                    cache.update_app_cache(spec.id, phase=phase.value)
                     self._send(spec, phase, message=message,
                                local_version=local, remote_version=remote,
                                needs_update=needs, finished=True,
                                level=LogLevel.DEBUG)
                     return
                 if not needs:
+                    cache.update_app_cache(spec.id, phase=Phase.UPTODATE.value)
                     self._send(spec, Phase.UPTODATE, local_version=local,
                                remote_version=remote, needs_update=False,
                                finished=True)
                     return
                 if spec.manual_only or (spec.install and spec.install.kind == InstallKind.MANUAL):
                     self._manual(spec, info, ctx, token)
+                    cache.update_app_cache(spec.id, phase=Phase.MANUAL.value)
                     self._send(spec, Phase.MANUAL, message="已打开下载页面",
                                local_version=local, remote_version=remote,
                                finished=True)
@@ -577,6 +582,8 @@ class UpdateEngine:
                         filename = (f"{spec.id}-{version}{ext}" if version
                                     else f"{spec.id}{ext}")
                         shutil.copy2(dest, os.path.join(target_dir, filename))
+                        cache.update_app_cache(
+                            spec.id, phase=Phase.DOWNLOADED.value)
                         self._send(spec, Phase.DOWNLOADED, message=filename,
                                    local_version=local, remote_version=remote,
                                    finished=True)
@@ -594,7 +601,8 @@ class UpdateEngine:
                                       spec.id, exc)
                         local = version
                     cache.update_app_cache(spec.id, local=local, remote=remote,
-                                           needs_update=False)
+                                           needs_update=False,
+                                           phase=Phase.DONE.value)
                 cache.record_update_time()
                 self._send(spec, Phase.DONE, message="更新完成",
                            local_version=local, remote_version=remote,
@@ -605,6 +613,7 @@ class UpdateEngine:
                 return
             except NotInstalled as exc:
                 self.log.info("[%s] skipped: %s", spec.id, exc)
+                cache.update_app_cache(spec.id, phase=Phase.SKIPPED.value)
                 self._send(spec, Phase.SKIPPED, message=str(exc),
                            local_version=local, remote_version=remote,
                            needs_update=needs, finished=True,

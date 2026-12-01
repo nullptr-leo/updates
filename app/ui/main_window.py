@@ -535,7 +535,8 @@ class MainWindow(QMainWindow):
                     app_id, local,
                     lexicographic=bool(spec and spec.lexicographic))
                 self.table.set_local(app_id, local, needs_update=needs, phase=phase)
-                fields: dict[str, object] = {"local": local}
+                fields: dict[str, object] = {"local": local,
+                                             "phase": phase.value}
                 if needs is not None:
                     fields["needs_update"] = needs
                 cache.update_app_cache(app_id, **fields)
@@ -551,6 +552,7 @@ class MainWindow(QMainWindow):
                     f"{app_id} 本地版本读取失败，未刷新", level=LogLevel.WARNING)
             self._update_stats()
         elif not ok and app_id:
+            cache.update_app_cache(app_id, phase=Phase.FAILED.value)
             self.table.set_phase(
                 app_id, Phase.FAILED, message,
                 ErrorInfo(kind="DragDropInstall", message=message),
