@@ -326,7 +326,7 @@ class MainWindow(QMainWindow):
             return
         try:
             services.open_explorer(
-                services.find_install_dir(spec.install_dirs, self.settings))
+                services.resolve_install_dir(spec, self.settings))
         except Exception as exc:
             self.activity.append_line(f"{spec.name}: {exc}")
 

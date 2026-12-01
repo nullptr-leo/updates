@@ -140,7 +140,7 @@ class Context:
         return services.query_rendered(url)
 
     def install_dir(self, create: bool = False) -> str:
-        return services.find_install_dir(self.spec.install_dirs, self.settings, create)
+        return services.resolve_install_dir(self.spec, self.settings, create)
 
     def replace_tree(self, source: str, target: str) -> None:
         """Overlay ``source`` onto ``target`` the way the built-in extract

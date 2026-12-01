@@ -164,20 +164,58 @@ def desktop_dir() -> str:
     return os.path.join(os.path.expanduser("~"), "Desktop")
 
 
-def find_install_dir(names: str | Sequence[str], settings: Settings | None = None,
-                     create: bool = False) -> str:
+def _search_roots(settings: Settings | None) -> list[str]:
+    return list((settings.search_paths if settings else []) or [
+        r"C:\Program Files", r"C:\Program Files (x86)"
+    ])
+
+
+def _iter_install_dirs(names: str | Sequence[str],
+                       settings: Settings | None = None):
     if isinstance(names, str):
         names = [names]
-    roots = (settings.search_paths if settings else []) or [
-        r"C:\Program Files", r"C:\Program Files (x86)"
-    ]
     for name in names:
-        for root in roots:
-            path = os.path.join(root, name)
-            if os.path.isdir(path):
-                return path
+        for root in _search_roots(settings):
+            yield os.path.join(root, name)
+
+
+def find_install_dir(names: str | Sequence[str], settings: Settings | None = None,
+                     create: bool = False) -> str:
+    """Find the first existing directory. Pure path lookup, no app semantics."""
+    if isinstance(names, str):
+        names = [names]
+    for path in _iter_install_dirs(names, settings):
+        if os.path.isdir(path):
+            return path
     if create:
-        path = os.path.join(roots[0], names[0])
+        path = os.path.join(_search_roots(settings)[0], names[0])
+        os.makedirs(path, exist_ok=True)
+        return path
+    raise NotInstalled("未安装: " + ", ".join(names))
+
+
+def _local_target_present(root: str, local: LocalSpec | None) -> bool:
+    """Whether a candidate directory actually contains the app's files."""
+    if local is None or not local.target:
+        return True
+    if local.kind in (LocalKind.APPX, LocalKind.COMMAND, LocalKind.CUSTOM):
+        return True
+    if local.kind == LocalKind.GLOB:
+        return bool(glob.glob(os.path.join(root, local.target)))
+    return os.path.isfile(os.path.join(root, local.target))
+
+
+def resolve_install_dir(spec: AppSpec, settings: Settings | None = None,
+                        create: bool = False) -> str:
+    """Find an install directory that really belongs to ``spec``."""
+    names = spec.install_dirs
+    if isinstance(names, str):
+        names = [names]
+    for path in _iter_install_dirs(names, settings):
+        if os.path.isdir(path) and _local_target_present(path, spec.local):
+            return path
+    if create:
+        path = os.path.join(_search_roots(settings)[0], names[0])
         os.makedirs(path, exist_ok=True)
         return path
     raise NotInstalled("未安装: " + ", ".join(names))
@@ -189,7 +227,7 @@ def program_path(spec: AppSpec, settings: Settings | None = None) -> str:
     if not spec.install_dirs:
         return ""
     try:
-        root = find_install_dir(spec.install_dirs, settings)
+        root = resolve_install_dir(spec, settings)
     except Exception:
         return ""
     if spec.local and spec.local.kind in (LocalKind.EXE, LocalKind.PARTS,
