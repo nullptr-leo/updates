@@ -53,12 +53,10 @@ SPECS = (
 
     make("kiro", "Kiro", "开发", "https://kiro.dev/changelog/ide", "Kiro",
          exe("Kiro.exe"),
-         regex("https://kiro.dev/changelog/ide",
-               r'text-secondary">([\d.]+)</span><span[^>]*>IDE'
-               "||" r'\\"versions\\":\{[^}]*?\\"ide\\":\\"([\d.]+)'
-               "||" r'IDE ([\d.]+) release notes'
-               "||" r'kiro-ide-([\d.]+)-stable-'),
-         url("https://prod.download.desktop.kiro.dev/releases/stable/win32-x64/signed/{version}/kiro-ide-{version}-stable-win32-x64.exe"),
+         RemoteSpec(
+             url="https://prod.download.desktop.kiro.dev/stable/metadata-win32-x64-system-stable.json",
+             kind=RemoteKind.JSON, pattern="currentRelease"),
+         from_response(ResponseKind.JSON, "releases.0.updateTo.url"),
          installer("/verysilent /mergetasks=!runcode,!desktopicon,!quicklaunchicon,!addcontextmenufiles,!addcontextmenufolders,!associatewithfiles,!addtopath"),
          post=(kill("Kiro.exe"),)),
 
