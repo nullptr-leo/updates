@@ -159,6 +159,7 @@ class VersionTransform(Enum):
     DIGITS_DOT = "digits_dot"    # "1213" -> "1.2.1.3"
     STRIP_LAST = "strip_last"    # "1.2.3.4" -> "1.2.3"
     GROUPS_JOIN = "groups_join"  # join regex groups 2..n
+    PRERELEASE_DOT = "prerelease_dot"  # "0.15.0-rc.2" -> "0.15.0.2"
 
 
 class ResponseKind(Enum):

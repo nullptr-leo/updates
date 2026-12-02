@@ -45,10 +45,17 @@ def _strip_last(version: str) -> str:
     return ".".join(parts[:-1]) if len(parts) > 1 else version
 
 
+def _prerelease_dot(version: str) -> str:
+    """Fold a pre-release suffix into a comparable numeric component."""
+    match = re.fullmatch(r"(\d+(?:\.\d+)*)-.*?(\d+)$", version)
+    return f"{match.group(1)}.{match.group(2)}" if match else version
+
+
 # Post-processing of a raw version string, by VersionTransform.
 _TRANSFORMS: dict[VersionTransform, Callable[[str], str]] = {
     VersionTransform.DIGITS_DOT: lambda raw: ".".join(raw),
     VersionTransform.STRIP_LAST: _strip_last,
+    VersionTransform.PRERELEASE_DOT: _prerelease_dot,
 }
 
 
