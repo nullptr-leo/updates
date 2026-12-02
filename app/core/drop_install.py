@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 
 from . import cache, services
+from .cancellation import CancellationToken
 from .config import Settings
 from .engine import UpdateEngine
 from .models import AppSpec, Phase
@@ -38,15 +39,23 @@ def match(specs: Sequence[AppSpec], entries: Sequence[str],
 
 
 def install(path: str, entries: Sequence[str], spec: AppSpec,
-            handler: ArchiveHandler, settings: Settings,
-            engine: UpdateEngine) -> DropResult:
-    """Install ``path`` for ``spec`` and read back the installed version."""
+            handler: ArchiveHandler, settings: Settings, engine: UpdateEngine,
+            token: CancellationToken | None = None) -> DropResult:
+    """Install ``path`` for ``spec`` and read back the installed version.
+
+    The archive handler itself is not cancellable; the token is checked at
+    both ends and is passed on to the version read-back.
+    """
+    if token is not None:
+        token.raise_if_cancelled()
     try:
         handler["install"](path, entries, settings)
     except Exception as exc:
         return DropResult(False, f"{spec.name} 安装失败：{exc}", spec.id)
+    if token is not None:
+        token.raise_if_cancelled()
     return DropResult(True, f"{spec.name} 安装完成", spec.id,
-                       engine.installed_version(spec))
+                       engine.installed_version(spec, token))
 
 
 def state_after_install(app_id: str, local: str, *,

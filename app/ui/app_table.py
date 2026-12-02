@@ -175,7 +175,8 @@ class AppTable(QObject):
         model.adopt_state(old)
         self.model = model
         self.proxy.setSourceModel(model)
-        self._watch_selection()
+        # The view keeps the same proxy and therefore the same selectionModel;
+        # reconnecting here would accumulate a duplicate callback per rebuild.
         old.deleteLater()
 
     # -------------------------------------------------------------- filter / sort
@@ -204,7 +205,8 @@ class AppTable(QObject):
 
     # ------------------------------------------------------------------ signals
     def _watch_selection(self) -> None:
-        # A new source model brings a new selection model.
+        # Called once: setSourceModel() resets the proxy but does not replace
+        # the view's selectionModel, so the connection survives a rebuild.
         self.view.selectionModel().currentChanged.connect(self._on_current)
 
     def _on_current(self, current: QModelIndex, _previous) -> None:

@@ -207,10 +207,14 @@ class UpdateEngine:
             hooks=self.hooks.get("local", {}), ctx=ctx,
         )
 
-    def installed_version(self, spec: AppSpec) -> str:
+    def installed_version(self, spec: AppSpec,
+                          token: CancellationToken | None = None) -> str:
         """Version currently on disk, "" when it cannot be read."""
+        if token is not None:
+            token.raise_if_cancelled()
         try:
-            return self._local_version(spec, Mode.CHECK, Context(self, spec, CancellationToken()))
+            return self._local_version(spec, Mode.CHECK,
+                                       Context(self, spec, token or CancellationToken()))
         except Exception:
             return ""
 
@@ -283,9 +287,12 @@ class UpdateEngine:
             "{remote_version}", info.version
         )
 
-    def resolve_download_url(self, spec: AppSpec) -> str:
+    def resolve_download_url(self, spec: AppSpec,
+                             token: CancellationToken | None = None) -> str:
         """Resolve the current download URL without running the pipeline."""
-        ctx = Context(self, spec, CancellationToken())
+        if token is not None:
+            token.raise_if_cancelled()
+        ctx = Context(self, spec, token or CancellationToken())
         info = self._remote_info(spec, ctx)
         return self._download_url(spec, info, ctx)
 

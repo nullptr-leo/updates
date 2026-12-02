@@ -7,9 +7,7 @@ coordinates them and decides what a user action means.
 """
 from __future__ import annotations
 
-import threading
-
-from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal
+from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import (
     QApplication, QDialog, QMainWindow, QMenu, QMessageBox, QSplitter,
@@ -20,11 +18,13 @@ from .. import __version__
 from ..adapters.qt_process import QProcessPort
 from ..apps import HOOKS, registry
 from ..core import cache, drop_install, self_update, services
+from ..core.cancellation import CancellationToken
 from ..core.config import (
     CONFIG_PATH, ICON_PATH, IS_FROZEN, Settings, restart_command, save_settings,
 )
 from ..core.engine import UpdateEngine
-from ..core.models import AppSpec, ErrorInfo, LogLevel, Mode, Phase, ProgressEvent
+from ..core.models import Cancelled, ErrorInfo, LogLevel, Mode, Phase, ProgressEvent, AppSpec
+from ..workers.background_tasks import BackgroundTasks, TaskResult
 from ..workers.update_worker import TaskPool
 from . import proxy_menu
 from .app_table import AppTable
@@ -36,13 +36,6 @@ from .tray import Tray
 from .widgets import ActivityPanel, DetailPanel, SettingsDialog, StatusDelegate
 
 
-class _AsyncSignals(QObject):
-    """Signals that worker threads use to hand a result back to the UI thread."""
-    archiveDone = Signal(bool, str, str, str)
-    selfUpdateDone = Signal(bool, bool)
-    linksReady = Signal(object)
-
-
 class MainWindow(QMainWindow):
     def __init__(self, settings: Settings, version_text: str = "",
                  parent=None) -> None:
@@ -51,10 +44,7 @@ class MainWindow(QMainWindow):
         self.version_text = version_text
         self._force_quit = False
         self._taskbar = TaskbarProgress()
-        self._async = _AsyncSignals()
-        self._async.archiveDone.connect(self._on_archive_done)
-        self._async.selfUpdateDone.connect(self._on_self_update_done)
-        self._async.linksReady.connect(self._on_links_ready)
+        self.background = BackgroundTasks(self)
 
         self.pool = TaskPool(settings, hooks=HOOKS, port=QProcessPort(), parent=self)
         self.pool.event.connect(self._on_event)
@@ -154,7 +144,8 @@ class MainWindow(QMainWindow):
     def _start(self, mode: Mode, specs: list[AppSpec] | None = None,
                all_visible: bool = False, *, auto: bool = False) -> bool:
         targets = [s for s in self._specs_for(mode, specs, all_visible)
-                   if not self.pool.is_active(s.id)]
+                   if not self.pool.is_active(s.id)
+                   and not self.background.is_active(s.id)]
         if not targets:
             return False
         self.table.reset_phases([s.id for s in targets])
@@ -253,23 +244,31 @@ class MainWindow(QMainWindow):
     def _copy_download_links(self, specs: list[AppSpec]) -> None:
         self.activity.append_line("正在解析下载链接…")
 
-        def work() -> None:
+        def work(token: CancellationToken) -> tuple[list[str], list[str]]:
             engine = UpdateEngine(self.settings, emit=lambda ev: None,
                                   hooks=HOOKS, wait_for_network=False)
             links: list[str] = []
             errors: list[str] = []
             for spec in specs:
+                token.raise_if_cancelled()
                 try:
-                    url = engine.resolve_download_url(spec)
+                    url = engine.resolve_download_url(spec, token)
                     if url:
                         links.append(url)
                     else:
                         errors.append(f"{spec.id}（无直接下载链接）")
                 except Exception as exc:
                     errors.append(f"{spec.id}（{exc}）")
-            self._async.linksReady.emit((links, errors))
+            return links, errors
 
-        threading.Thread(target=work, daemon=True).start()
+        def done(result: TaskResult) -> None:
+            if not result.ok:
+                self.activity.append_line("未获取到下载链接：" + str(result.error))
+                return
+            self._on_links_ready(result.value)
+
+        if not self.background.submit("copy-links", work, done):
+            self.activity.append_line("正在解析下载链接，请稍候")
 
     def _on_links_ready(self, payload: tuple[list[str], list[str]]) -> None:
         links, errors = payload
@@ -406,7 +405,9 @@ class MainWindow(QMainWindow):
     def quit_app(self) -> None:
         self._force_quit = True
         self.pool.cancel_all()
+        self.background.cancel_all()
         self.pool.wait_for_done(1500)
+        self.background.wait_for_done(1500)
         QApplication.instance().quit()
 
     def _run_cycle(self) -> None:
@@ -435,7 +436,9 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.pool.cancel_all()
+        self.background.cancel_all()
         self.pool.wait_for_done(1500)
+        self.background.wait_for_done(1500)
         event.accept()
         QApplication.instance().quit()
 
@@ -449,13 +452,24 @@ class MainWindow(QMainWindow):
             return
         self.activity.append_line("正在检查并获取最新版本…")
 
-        def work() -> None:
-            ok, changed = self_update.pull()
-            self._async.selfUpdateDone.emit(ok, changed)
+        def work(token: CancellationToken) -> tuple[bool, bool]:
+            return self_update.pull(token)
 
-        threading.Thread(target=work, daemon=True).start()
+        if not self.background.submit("self-update", work, self._on_self_update_done):
+            self.activity.append_line("升级检查已在运行中")
 
-    def _on_self_update_done(self, ok: bool, changed: bool = True) -> None:
+    def _on_self_update_done(self, result: TaskResult) -> None:
+        if not result.ok:
+            if isinstance(result.error, Cancelled):
+                self.activity.append_line("升级软件：已取消")
+                return
+            self.activity.append_line("升级软件：未完成")
+            QMessageBox.warning(
+                self, "升级失败",
+                "暂时无法获取最新版本，请检查网络连接后重试。",
+            )
+            return
+        ok, changed = result.value
         if not ok:
             self.activity.append_line("升级软件：未完成")
             QMessageBox.warning(
@@ -506,7 +520,8 @@ class MainWindow(QMainWindow):
                 f"该压缩包没有匹配到支持拖放安装的应用（{supported}）。")
             return
         spec, handler = found
-        if self.pool.is_active(spec.id):
+        if (self.pool.is_active(spec.id)
+                or self.background.is_active(spec.id)):
             self.activity.append_line(
                 f"{spec.name} 正在更新中，跳过拖放安装",
                 level=LogLevel.WARNING,
@@ -517,13 +532,33 @@ class MainWindow(QMainWindow):
         self.activity.append_line(f"拖放安装：{spec.name}")
         settings = self.settings
 
-        def work() -> None:
-            result = drop_install.install(path, entries, spec, handler, settings,
-                                          self.pool.engine)
-            self._async.archiveDone.emit(result.ok, result.message,
-                                         result.app_id, result.local)
+        def work(token: CancellationToken) -> drop_install.DropResult:
+            return drop_install.install(path, entries, spec, handler, settings,
+                                        self.pool.engine, token)
 
-        threading.Thread(target=work, daemon=True).start()
+        def done(result: TaskResult) -> None:
+            if not result.ok:
+                error = result.error
+                if isinstance(error, Cancelled):
+                    self.table.set_phase(spec.id, Phase.CANCELLED, "已取消")
+                    self.activity.append_line(f"{spec.name} 拖放安装已取消")
+                else:
+                    message = f"{spec.name} 安装失败：{error}"
+                    self.table.set_phase(
+                        spec.id, Phase.FAILED, message,
+                        ErrorInfo(kind=type(error).__name__, message=message))
+                    self.activity.append_line(message)
+                    QMessageBox.warning(self, "拖放安装", message)
+                self._update_stats()
+                return
+            drop = result.value
+            self._on_archive_done(drop.ok, drop.message, drop.app_id, drop.local)
+
+        if not self.background.submit(spec.id, work, done):
+            self.activity.append_line(
+                f"{spec.name} 正在更新中，跳过拖放安装",
+                level=LogLevel.WARNING,
+            )
 
     def _on_archive_done(self, ok: bool, message: str,
                          app_id: str = "", local: str = "") -> None:
