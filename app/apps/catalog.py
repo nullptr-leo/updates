@@ -326,8 +326,9 @@ SPECS = (
     make("workreview", "Work Review", "效率",
          "https://github.com/wm94i/Work-Review",
          r"C:\Program Files\Work Review", product("Work_Review.exe"),
-         regex("https://api.github.com/repos/wm94i/Work-Review/releases",
-               r'"tag_name":\s*"v?([\d.]+(?:-[A-Za-z0-9.]+)?)'),
+         regex("https://github.com/wm94i/Work-Review/releases.atom",
+               r"<entry>[\s\S]*?<title>(?:Work_Review\s+)?v?(\d+(?:\.\d+)*-[A-Za-z0-9.]+)</title>"
+               r"||<entry>[\s\S]*?<title>(?:Work_Review\s+)?v?(\d+(?:\.\d+)*)</title>"),
          url("https://github.com/wm94i/Work-Review/releases/download/v{version}/Work_Review_{version}_x64-setup.exe"),
          installer("/S"),
          post=(kill("Work_Review.exe"), remove_shortcut("Work Review"))),
