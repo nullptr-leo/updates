@@ -325,7 +325,7 @@ SPECS = (
 
     make("workreview", "Work Review", "效率",
          "https://github.com/wm94i/Work-Review",
-         r"C:\Program Files\Work Review", exe("Work_Review.exe"),
+         r"C:\Program Files\Work Review", product("Work_Review.exe"),
          regex("https://api.github.com/repos/wm94i/Work-Review/releases",
                r'"tag_name":\s*"v?([\d.]+(?:-[A-Za-z0-9.]+)?)'),
          url("https://github.com/wm94i/Work-Review/releases/download/v{version}/Work_Review_{version}_x64-setup.exe"),
