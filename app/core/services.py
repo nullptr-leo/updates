@@ -584,13 +584,16 @@ def delete_registry_key(key: str) -> None:
 
 
 def remove_desktop_shortcut(name: str) -> None:
-    for candidate in (name, name + ".lnk"):
-        path = os.path.join(desktop_dir(), candidate)
-        if os.path.isfile(path):
-            try:
-                os.remove(path)
-            except OSError:
-                pass
+    public = os.environ.get("PUBLIC", r"C:\Users\Public")
+    directories = (desktop_dir(), os.path.join(public, "Desktop"))
+    for directory in dict.fromkeys(directories):
+        for candidate in (name, name + ".lnk"):
+            path = os.path.join(directory, candidate)
+            if os.path.isfile(path):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
 
 
 def open_path(path: str) -> None:
