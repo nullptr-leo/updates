@@ -13,7 +13,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor
 
 from ..core.models import (
-    ACTIVE_PHASES, ERROR_PHASES, SUCCESS_PHASES, TERMINAL_PHASES, AppSpec,
+    ACTIVE_PHASES, ERROR_PHASES, SUCCESS_PHASES, AppSpec,
     ErrorInfo, Phase, ProgressEvent, has_local_version,
 )
 
@@ -207,13 +207,13 @@ class AppTableModel(QAbstractTableModel):
             row.local = entry.get("local", "") or ""
             row.remote = entry.get("remote", "") or ""
             row.checked_at = float(entry.get("checked_at") or 0)
-            row.needs_update = entry.get("needs_update")
             try:
                 cached_phase = Phase(entry.get("phase") or "")
             except ValueError:
                 cached_phase = None
-            row.phase = (cached_phase if cached_phase in TERMINAL_PHASES
-                         else Phase.IDLE)
+            keep_state = cached_phase is Phase.SKIPPED
+            row.phase = cached_phase if keep_state else Phase.IDLE
+            row.needs_update = entry.get("needs_update") if keep_state else None
         if self._rows:
             self.dataChanged.emit(self.index(0, 0),
                                   self.index(len(self._rows) - 1,
