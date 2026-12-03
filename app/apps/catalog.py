@@ -63,11 +63,11 @@ SPECS = (
     make("kirocrew", "KiroCrew", "开发",
          "https://github.com/kirodotdev/KiroCrew",
          r"C:\Program Files\KiroCrew", exe("KiroCrew.exe"),
-         regex("https://api.github.com/repos/kirodotdev/KiroCrew/releases",
-               r'"tag_name":\s*"v?([\d.]+(?:-[A-Za-z0-9.]+)?)',
+         regex("https://github.com/kirodotdev/KiroCrew/releases.atom",
+               r"<entry>[\s\S]*?<title>(?:KiroCrew\s+)?v?(\d+(?:\.\d+)*-[A-Za-z0-9.]+)</title>"
+               r"||<entry>[\s\S]*?<title>(?:KiroCrew\s+)?v?(\d+(?:\.\d+)*)</title>",
                transform=VersionTransform.PRERELEASE_DOT),
-         from_response(ResponseKind.REGEX,
-                       r'"browser_download_url"\s*:\s*"(https://[^"]+KiroCrew-[^"]+-Setup-x64\.exe)"'),
+         url("https://github.com/kirodotdev/KiroCrew/releases/download/v{raw_version}/KiroCrew-{raw_version}-Setup-x64.exe"),
          extract(DeployMode.OVERWRITE),
          post=(kill("KiroCrew.exe"),)),
 

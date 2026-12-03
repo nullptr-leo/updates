@@ -235,7 +235,8 @@ class UpdateEngine:
         if remote.kind == RemoteKind.REDIRECT:
             final = self.http.final_url(
                 remote.url, settings=self.settings, spec=spec)
-            return RemoteInfo(version=self._extract_version(remote, final),
+            version, raw = self._extract_version(remote, final)
+            return RemoteInfo(version=version, raw_version=raw,
                               url=final, text=final)
         if remote.kind == RemoteKind.HEADLESS:
             text = services.query_rendered(remote.url)
@@ -249,26 +250,29 @@ class UpdateEngine:
                      for v in re.findall(remote.pattern, text, flags=re.M)]
             if not found:
                 raise QueryFailed("未在页面找到版本号")
-            return RemoteInfo(version=_max_version(found), text=text)
+            version = _max_version(found)
+            return RemoteInfo(version=version, raw_version=version, text=text)
         if remote.kind == RemoteKind.JSON:
-            value = _json_path(text, remote.pattern)
-            return RemoteInfo(version=_transform(str(value), remote.transform), text=text)
-        return RemoteInfo(version=self._extract_version(remote, text), text=text)
+            raw = str(_json_path(text, remote.pattern))
+            return RemoteInfo(version=_transform(raw, remote.transform),
+                              raw_version=raw, text=text)
+        version, raw = self._extract_version(remote, text)
+        return RemoteInfo(version=version, raw_version=raw, text=text)
 
     @staticmethod
-    def _extract_version(remote: RemoteSpec, text: str) -> str:
+    def _extract_version(remote: RemoteSpec, text: str) -> tuple[str, str]:
         last_error: Exception | None = None
         for pattern in remote.pattern.split("||"):
             try:
                 for match in re.finditer(pattern, text, flags=re.M | re.I):
                     groups = match.groups()
                     if remote.transform == VersionTransform.GROUPS_JOIN:
-                        value = "".join(g or "" for g in groups[1:])
+                        raw = "".join(g or "" for g in groups[1:])
                     else:
                         raw = (groups[0] or "") if groups else match.group(0)
-                        value = _transform(raw, remote.transform)
+                    value = _transform(raw, remote.transform)
                     if value and value.strip():
-                        return value
+                        return value, raw
             except Exception as exc:
                 last_error = exc
         raise QueryFailed(f"版本解析失败: {remote.url}") from last_error
@@ -290,9 +294,9 @@ class UpdateEngine:
             raise QueryFailed("下载地址解析失败")
         if dl.url == "{remote_url}":
             return info.url
-        return dl.url.replace("{version}", info.version).replace(
-            "{remote_version}", info.version
-        )
+        return (dl.url.replace("{version}", info.version)
+                .replace("{raw_version}", info.raw_version or info.version)
+                .replace("{remote_version}", info.version))
 
     def resolve_download_url(self, spec: AppSpec,
                              token: CancellationToken | None = None) -> str:

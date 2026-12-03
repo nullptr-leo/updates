@@ -285,9 +285,10 @@ class RemoteSpec:
 class DownloadSpec:
     """Download URL resolution.
 
-    ``url`` may contain ``{version}``; ``from_response`` locates the URL in
-    the same response that was used for version detection; ``custom`` names
-    a function in the application's "download" hooks.
+    ``url`` may contain ``{version}`` (transformed) or ``{raw_version}``
+    (before ``transform``); ``from_response`` locates the URL in the same
+    response that was used for version detection; ``custom`` names a
+    function in the application's "download" hooks.
     """
     url: str = ""
     from_response: ResponsePattern | None = None
@@ -381,6 +382,7 @@ class ProgressEvent:
 class RemoteInfo:
     """Resolved remote data, shared by the version and download stages."""
     version: str = ""
+    raw_version: str = ""
     url: str = ""
     text: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
