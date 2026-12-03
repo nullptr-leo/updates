@@ -306,7 +306,7 @@ class DetailPanel(QFrame):
         else:
             self.scroll.fit_content()
 
-    def set_row(self, row: AppRow) -> None:
+    def set_row(self, row: AppRow, *, refit: bool = True) -> None:
         if self._spec is None or row.spec.id != self._spec.id:
             return
         self._set_text(
@@ -315,7 +315,8 @@ class DetailPanel(QFrame):
             f"最新版本：{row.remote or '—'}\n"
             f"当前状态：{row.status_text}",
         )
-        self.scroll.fit_content()
+        if refit:
+            self.scroll.fit_content()
 
 
 class ActivityPanel(QFrame):

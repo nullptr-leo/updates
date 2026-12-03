@@ -179,9 +179,12 @@ class MainWindow(QMainWindow):
     def _on_event(self, ev: ProgressEvent) -> None:
         if (ev.phase == Phase.DOWNLOADING and not ev.finished
                 and not ev.error):
-            # Byte-level progress only drives the table cell; keep the log
-            # buffer, stats and detail panel free of 5Hz redraws.
+            # Update the detail text without refitting its layout at 5Hz.
+            # Log and stats are still skipped for byte-level progress.
             self.table.apply_event(ev)
+            row = self.table.row_of(ev.app_id)
+            if row is not None:
+                self.detail.set_row(row, refit=False)
             return
         self.table.apply_event(ev)
         self.activity.append_event(ev)
