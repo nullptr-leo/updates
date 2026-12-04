@@ -14,8 +14,8 @@ from ..core.models import (
     RemoteKind, RemoteSpec, ResponseKind, VersionTransform,
 )
 from .base import (
-    custom_remote, exe, extract, from_response, installer, make, product,
-    redirect, regex, url,
+    custom_remote, exe, extract, from_response, inno_installer, installer,
+    make, nsis_installer, product, redirect, regex, url,
     add_to_path, custom_post, delete_registry_key, kill, kill_tree,
     open_install_dir, open_url, remove_shortcut,
 )
@@ -39,7 +39,7 @@ SPECS = (
          regex("https://git-scm.com/install/windows",
                r"Latest version: ([\d\.]*)"),
          url("https://github.com/git-for-windows/git/releases/download/v{version}.windows.1/Git-{version}-64-bit.exe"),
-         installer("/verysilent"),
+         inno_installer(),
          post=(kill("git-cmd.exe"),)),
 
     make("innounp", "InnoUnp", "开发",
@@ -57,7 +57,7 @@ SPECS = (
              url="https://prod.download.desktop.kiro.dev/stable/metadata-win32-x64-system-stable.json",
              kind=RemoteKind.JSON, pattern="currentRelease"),
          from_response(ResponseKind.JSON, "releases.0.updateTo.url"),
-         installer("/verysilent /mergetasks=!runcode,!desktopicon,!quicklaunchicon,!addcontextmenufiles,!addcontextmenufolders,!associatewithfiles,!addtopath"),
+         inno_installer("/mergetasks=!runcode,!desktopicon,!quicklaunchicon,!addcontextmenufiles,!addcontextmenufolders,!associatewithfiles,!addtopath"),
          post=(kill("Kiro.exe"),)),
 
     make("kirocrew", "KiroCrew", "开发",
@@ -91,7 +91,7 @@ SPECS = (
          redirect("https://code.visualstudio.com/sha/download?build=stable&os=win32-x64",
                   r"x64-([\d\.]*)\."),
          url("{remote_url}"),
-         installer("/verysilent /mergetasks=!runcode,!desktopicon,!quicklaunchicon"),
+         inno_installer("/mergetasks=!runcode,!desktopicon,!quicklaunchicon"),
          post=(kill("Code.exe"),)),
 
     make("terminal", "Windows Terminal", "开发",
@@ -234,7 +234,7 @@ SPECS = (
          exe("Gety.exe"),
          regex("https://gety.ai/zh/download/", r">v([\d\.]+)"),
          url("https://dl.gety.ai/Gety-x64-{version}-beta.exe"),
-         installer("/S"),
+         nsis_installer(),
          post=(kill("Gety.exe"), remove_shortcut("Gety"))),
 
     make("listary", "Listary", "效率", "https://www.listary.net/v7", "Listary",
@@ -260,7 +260,7 @@ SPECS = (
          regex("https://github.com/notepad-plus-plus/notepad-plus-plus/releases/latest",
                r"Notepad\+\+ release ([\d\.]*)"),
          url("https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v{version}/npp.{version}.Installer.x64.exe"),
-         installer("/S /closeRunningNpp"),
+         nsis_installer("/closeRunningNpp"),
          post=(kill("notepad++.exe"),)),
 
     make("otp", "Office Tool Plus", "效率",
@@ -320,7 +320,7 @@ SPECS = (
          redirect("https://dida365.com/static/getApp/download?type=win64",
                   r"x64_([\d]*)", transform=VersionTransform.DIGITS_DOT),
          url("https://dida365.com/static/getApp/download?type=win64"),
-         installer("/verysilent /mergetasks=!desktopicon,!startupicon"),
+         inno_installer("/mergetasks=!desktopicon,!startupicon"),
          post=(kill("TickTick.exe"),)),
 
     make("workreview", "Work Review", "效率",
@@ -330,7 +330,7 @@ SPECS = (
                r"<entry>[\s\S]*?<title>(?:Work_Review\s+)?v?(\d+(?:\.\d+)*-[A-Za-z0-9.]+)</title>"
                r"||<entry>[\s\S]*?<title>(?:Work_Review\s+)?v?(\d+(?:\.\d+)*)</title>"),
          url("https://github.com/wm94i/Work-Review/releases/download/v{version}/Work_Review_{version}_x64-setup.exe"),
-         installer("/S"),
+         nsis_installer(),
          post=(kill("Work_Review.exe"), remove_shortcut("Work Review"))),
 
     make("workbuddy", "WorkBuddy", "效率", "https://www.workbuddy.cn/",
@@ -489,7 +489,7 @@ SPECS = (
          redirect("https://work.weixin.qq.com/wework_admin/commdownload?platform=win&from=wwindex",
                   r"WeCom_([\d\.]*)\.exe"),
          url("https://work.weixin.qq.com/wework_admin/commdownload?platform=win&from=wwindex"),
-         installer("/S"),
+         nsis_installer(),
          post=(kill("WXWork.exe"), remove_shortcut("企业微信"))),
 
     make("weixin", "微信", "通讯",

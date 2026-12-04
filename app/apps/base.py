@@ -47,6 +47,18 @@ def installer(args: str = "") -> InstallSpec:
     return InstallSpec(kind=InstallKind.INSTALLER, args=args)
 
 
+INNO_SILENT_ARGS = "/verysilent /suppressmsgboxes /norestart /sp-"
+NSIS_SILENT_ARGS = "/S /NCRC"
+
+
+def inno_installer(extra: str = "") -> InstallSpec:
+    return installer(f"{INNO_SILENT_ARGS} {extra}".strip())
+
+
+def nsis_installer(extra: str = "") -> InstallSpec:
+    return installer(f"{NSIS_SILENT_ARGS} {extra}".strip())
+
+
 def extract(mode: DeployMode = DeployMode.OVERWRITE, subdir: str = "") -> InstallSpec:
     return InstallSpec(kind=InstallKind.EXTRACT, mode=mode, subdir=subdir)
 
