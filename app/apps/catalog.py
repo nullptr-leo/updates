@@ -242,7 +242,7 @@ SPECS = (
          RemoteSpec(url="https://www.listary.net/v7", kind=RemoteKind.FINDALL_MAX,
                     pattern=r"[vV](\d+(?:\.\d+)+)\s+[Bb]eta"),
          url("https://dl.listary.net/v7/Listary.exe"),
-         installer(),
+         inno_installer("/mergetasks=!desktopicon,!quicklaunchicon"),
          post=(kill("Listary.exe"),)),
 
     make("motrix", "Motrix", "效率",
