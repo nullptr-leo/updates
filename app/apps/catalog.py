@@ -489,7 +489,7 @@ SPECS = (
          redirect("https://work.weixin.qq.com/wework_admin/commdownload?platform=win&from=wwindex",
                   r"WeCom_([\d\.]*)\.exe"),
          url("https://work.weixin.qq.com/wework_admin/commdownload?platform=win&from=wwindex"),
-         installer(),
+         installer("/S"),
          post=(kill("WXWork.exe"), remove_shortcut("企业微信"))),
 
     make("weixin", "微信", "通讯",
