@@ -43,6 +43,7 @@ class MainWindow(QMainWindow):
         self.settings = settings
         self.version_text = version_text
         self._force_quit = False
+        self._startup_head = self_update.git_head()
         self._taskbar = TaskbarProgress()
         self.background = BackgroundTasks(self)
 
@@ -446,12 +447,28 @@ class MainWindow(QMainWindow):
         QApplication.instance().quit()
 
     # ------------------------------------------------------------- self-update
+    def _offer_restart(self, title: str, message: str) -> None:
+        answer = QMessageBox.question(
+            self, title, message,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if answer == QMessageBox.StandardButton.Yes:
+            QProcess.startDetached(*restart_command())
+            self.quit_app()
+        else:
+            self.activity.append_line("升级软件：已跳过重启，下次检查仍会提示")
+
     def _self_update(self) -> None:
         if IS_FROZEN:
             self.activity.append_line("当前为独立安装包，请获取新版本安装程序")
             QMessageBox.information(
                 self, "升级软件",
                 "当前为独立安装包，暂不支持在线升级，请获取新版本的安装程序。")
+            return
+        current = self_update.git_head()
+        if self._startup_head and current and current != self._startup_head:
+            self.activity.append_line("升级软件：代码已更新，等待重启生效")
+            self._offer_restart(
+                "需要重启", "已升级到最新版本，是否现在重启应用？")
             return
         self.activity.append_line("正在检查并获取最新版本…")
 
@@ -484,12 +501,8 @@ class MainWindow(QMainWindow):
             self.activity.append_line("升级软件：已是最新版本，无需重启")
             return
         self.activity.append_line("升级软件：已完成")
-        answer = QMessageBox.question(
-            self, "升级完成", "已升级到最新版本，是否现在重启应用？",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-        if answer == QMessageBox.StandardButton.Yes:
-            QProcess.startDetached(*restart_command())
-            self.quit_app()
+        self._offer_restart(
+            "升级完成", "已升级到最新版本，是否现在重启应用？")
 
     # ---------------------------------------------------------- drag & drop
     def dragEnterEvent(self, event) -> None:
