@@ -428,11 +428,11 @@ SPECS = (
 
     make("vlc", "VLC", "媒体",
          "https://artifacts.videolan.org/vlc-3.0/nightly-win64/", "VLC",
-         exe("vlc.exe"),
+         LocalSpec(kind=LocalKind.CUSTOM, custom="vlc"),
          custom_remote("vlc"),
          url("{remote_url}"),
          InstallSpec(kind=InstallKind.CUSTOM, custom="vlc"),
-         post=(kill("vlc.exe"),)),
+         post=(kill("vlc.exe"),), lexicographic=True),
 
     # ---------------------------------------------------------------- 通讯
     make("alipan", "阿里云盘", "通讯", "https://www.alipan.com/", "aDrive",

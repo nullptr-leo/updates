@@ -94,16 +94,10 @@ def remote_vlc(ctx) -> RemoteInfo:
     info = package.group(1)
     version = info.split("-")[1]
     remote_date = date.split("-")[0]
-    local_date = "0"
-    try:
-        vlc_path = os.path.join(ctx.install_dir(), "vlc.exe")
-        local_date = time.strftime("%Y%m%d", time.localtime(os.path.getmtime(vlc_path)))
-    except Exception:
-        pass
+    stamp = f"{remote_date[:4]}-{remote_date[4:6]}-{remote_date[6:]}"
     return RemoteInfo(
-        version=version, url=listing + info, text=text,
-        extra={"force_update": remote_date > local_date,
-               "remote_date": remote_date, "local_date": local_date},
+        version=f"{version} ({stamp})", raw_version=version,
+        url=listing + info, text=text,
     )
 
 
@@ -192,6 +186,13 @@ def local_thunderbird(ctx) -> str:
         if match:
             return match.group(1).strip()
     raise NotInstalled("Thunderbird 目录中找不到版本信息 (application.ini)")
+
+
+def local_vlc(ctx) -> str:
+    path = os.path.join(ctx.install_dir(), "vlc.exe")
+    version = ".".join(services.get_file_version(path).split(".")[:3])
+    date = time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(path)))
+    return f"{version} ({date})"
 
 
 # --------------------------------------------------------------------------
@@ -363,7 +364,8 @@ HOOKS: dict[str, dict[str, Any]] = {
         "thunderbird": remote_thunderbird,
         "dawnlauncher": remote_dawnlauncher,
     },
-    "local": {"heukms": local_heukms, "thunderbird": local_thunderbird},
+    "local": {"heukms": local_heukms, "thunderbird": local_thunderbird,
+              "vlc": local_vlc},
     "download": {},
     "install": {"vlc": install_vlc, "thunderbird": install_thunderbird},
     "post": {
