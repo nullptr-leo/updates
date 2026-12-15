@@ -338,7 +338,8 @@ SPECS = (
          RemoteSpec(url="https://www.workbuddy.cn/v2/update?platform=workbuddy-win32-x64-user",
                     kind=RemoteKind.JSON, pattern="version", transform=VersionTransform.STRIP_LAST),
          from_response(ResponseKind.JSON, "url"), extract(),
-         post=(kill("WorkBuddy.exe"), remove_shortcut("WorkBuddy"),
+         post=(kill("WorkBuddy.exe"), kill("WorkBuddyUpdateService.exe"),
+               remove_shortcut("WorkBuddy"),
                delete_registry_key(r"HKEY_CLASSES_ROOT\Directory\background\shell\WorkBuddy"))),
 
     make("wps", "WPS Office", "效率", "https://www.wps.cn",
