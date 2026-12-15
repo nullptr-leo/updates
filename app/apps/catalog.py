@@ -320,7 +320,7 @@ SPECS = (
          redirect("https://dida365.com/static/getApp/download?type=win64",
                   r"x64_([\d]*)", transform=VersionTransform.DIGITS_DOT),
          url("https://dida365.com/static/getApp/download?type=win64"),
-         inno_installer("/mergetasks=!desktopicon,!startupicon"),
+         installer(),
          post=(kill("TickTick.exe"),)),
 
     make("workreview", "Work Review", "效率",
