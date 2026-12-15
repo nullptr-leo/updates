@@ -447,10 +447,26 @@ class MainWindow(QMainWindow):
         QApplication.instance().quit()
 
     # ------------------------------------------------------------- self-update
+    def _place_on_window_screen(self, dialog: QDialog) -> None:
+        center = self.frameGeometry().center()
+        screen = (QGuiApplication.screenAt(center) or self.screen()
+                  or QGuiApplication.primaryScreen())
+        if screen is None:
+            return
+        area = screen.availableGeometry()
+        dialog.adjustSize()
+        dialog.move(area.center().x() - dialog.width() // 2,
+                    area.center().y() - dialog.height() // 2)
+
     def _offer_restart(self, title: str, message: str) -> None:
-        answer = QMessageBox.question(
-            self, title, message,
+        box = QMessageBox(self)
+        box.setWindowTitle(title)
+        box.setText(message)
+        box.setStandardButtons(
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        self._place_on_window_screen(box)
+        answer = box.exec()
         if answer == QMessageBox.StandardButton.Yes:
             QProcess.startDetached(*restart_command())
             self.quit_app()
