@@ -366,6 +366,7 @@ class ProgressEvent:
     finished: bool = False
     timestamp: float = field(default_factory=time.time)
     level: LogLevel | None = None
+    update_log_text: str = ""
 
     @property
     def effective_level(self) -> LogLevel:

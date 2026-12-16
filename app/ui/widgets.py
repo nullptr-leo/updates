@@ -204,7 +204,7 @@ class DetailPanel(QFrame):
         ("force", "强制更新"),
         ("download", "仅下载安装包"), ("open_exe", "打开程序"),
         ("open_dir", "打开程序目录"), ("open_home", "打开软件主页"),
-        ("ignore", "忽略此软件"),
+        ("history", "升级日志"), ("ignore", "忽略此软件"),
     )
 
     def __init__(self, parent=None) -> None:
@@ -341,8 +341,6 @@ class ActivityPanel(QFrame):
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 10, 12, 10)
         head = QHBoxLayout()
-        title = QLabel("输出")
-        title.setObjectName("Title")
         self.progress = ProgressBadge(palette("light"), self)
         self.level_combo = QComboBox()
         for level, label in self.LEVEL_CHOICES:
@@ -354,8 +352,6 @@ class ActivityPanel(QFrame):
         export = QPushButton("导出日志")
         clear.clicked.connect(self.clear_log)
         export.clicked.connect(self.export_log)
-        head.addWidget(title)
-        head.addSpacing(12)
         head.addWidget(self.progress, 1)
         head.addSpacing(12)
         head.addWidget(QLabel("日志等级"))
@@ -439,6 +435,58 @@ class ActivityPanel(QFrame):
         if path:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write("\n".join(text for _, text in self._records))
+
+
+class UpgradeLogPanel(QFrame):
+    """In-memory text log of successful upgrades."""
+
+    countChanged = Signal(int)
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setObjectName("Card")
+        self._lines: deque[str] = deque(maxlen=500)
+        self._filter = ""
+        root = QVBoxLayout(self)
+        root.setContentsMargins(12, 10, 12, 10)
+        head = QHBoxLayout()
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("搜索软件或版本")
+        self.search.textChanged.connect(self.set_filter)
+        clear = QPushButton("清空日志")
+        clear.clicked.connect(self.clear_log)
+        head.addWidget(self.search, 1)
+        head.addWidget(clear)
+        root.addLayout(head)
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumBlockCount(500)
+        self.log.setMinimumHeight(110)
+        root.addWidget(self.log)
+
+    def append_line(self, text: str) -> None:
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        self._lines.append(f"[{stamp}] {text}")
+        self._refresh()
+        self.countChanged.emit(len(self._lines))
+
+    def set_filter(self, text: str) -> None:
+        self._filter = text.strip().casefold()
+        self._refresh()
+
+    def clear_log(self) -> None:
+        self._lines.clear()
+        self._refresh()
+        self.countChanged.emit(0)
+
+    def count(self) -> int:
+        return len(self._lines)
+
+    def _refresh(self) -> None:
+        lines = [line for line in self._lines
+                 if not self._filter or self._filter in line.casefold()]
+        self.log.setPlainText("\n".join(lines))
+        self.log.moveCursor(QTextCursor.MoveOperation.End)
 
 
 class SettingsDialog(QDialog):

@@ -511,6 +511,7 @@ class UpdateEngine:
         retry_after_outage = False
         for attempt in range(NETWORK_ATTEMPTS):
             local = remote = ""
+            upgrade_text = ""
             needs: bool | None = None
             not_installed = False
             try:
@@ -606,6 +607,7 @@ class UpdateEngine:
                                    local_version=local, remote_version=remote,
                                    finished=True)
                         return
+                    before = local
                     self._send(spec, Phase.INSTALLING, message="正在安装",
                                local_version=local, remote_version=remote)
                     self._install(spec, dest, info, ctx, token)
@@ -618,13 +620,16 @@ class UpdateEngine:
                         self.log.info("[%s] 安装后读取本地版本失败: %s",
                                       spec.id, exc)
                         local = version
+                    upgrade_text = (
+                        f"自动更新 {spec.name}: {before or '—'} -> {local}")
                     cache.update_app_cache(spec.id, local=local, remote=remote,
                                            needs_update=False,
                                            phase=Phase.DONE.value)
                 cache.record_update_time()
                 self._send(spec, Phase.DONE, message="更新完成",
                            local_version=local, remote_version=remote,
-                           needs_update=False, finished=True)
+                           needs_update=False, finished=True,
+                           update_log_text=upgrade_text)
                 return
             except Cancelled as exc:
                 self._finish_error(spec, Phase.CANCELLED, exc, local, remote)

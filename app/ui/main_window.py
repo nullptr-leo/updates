@@ -11,7 +11,7 @@ from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import (
     QApplication, QDialog, QMainWindow, QMenu, QMessageBox, QSplitter,
-    QVBoxLayout, QWidget,
+    QTabWidget, QVBoxLayout, QWidget,
 )
 
 from .. import __version__
@@ -33,7 +33,9 @@ from .header import HeaderBar
 from .taskbar import TaskbarProgress
 from .theme import apply_theme
 from .tray import Tray
-from .widgets import ActivityPanel, DetailPanel, SettingsDialog, StatusDelegate
+from .widgets import (
+    ActivityPanel, DetailPanel, SettingsDialog, StatusDelegate, UpgradeLogPanel,
+)
 
 
 class MainWindow(QMainWindow):
@@ -103,11 +105,26 @@ class MainWindow(QMainWindow):
         horizontal.setSizes([760, 260])
 
         self.activity = ActivityPanel(registry)
+        self.upgrade_log = UpgradeLogPanel()
+        self.upgrade_log.countChanged.connect(self._on_upgrade_log_count)
+        self.bottom_tabs = QTabWidget()
+        self.bottom_tabs.addTab(self.activity, "输出")
+        self.bottom_tabs.addTab(self.upgrade_log, "升级日志")
+        bottom = QWidget()
+        bottom_layout = QVBoxLayout(bottom)
+        bottom_layout.setContentsMargins(0, 8, 0, 0)
+        bottom_layout.addWidget(self.bottom_tabs)
         vertical = QSplitter(Qt.Orientation.Vertical)
         vertical.addWidget(horizontal)
-        vertical.addWidget(self.activity)
+        vertical.addWidget(bottom)
         vertical.setStretchFactor(0, 1)
-        vertical.setSizes([430, 160])
+        vertical.setStretchFactor(1, 0)
+        vertical.setCollapsible(1, False)
+        vertical.setSizes([430, 190])
+        handle = vertical.handle(1)
+        if handle is not None:
+            handle.setDisabled(True)
+            handle.setFixedHeight(0)
         root.addWidget(vertical, 1)
         self.statusBar().showMessage("就绪")
 
@@ -189,6 +206,8 @@ class MainWindow(QMainWindow):
             return
         self.table.apply_event(ev)
         self.activity.append_event(ev)
+        if ev.update_log_text:
+            self.upgrade_log.append_line(ev.update_log_text)
         row = self.table.row_of(ev.app_id)
         if row is not None:
             self.detail.set_row(row)
@@ -199,6 +218,14 @@ class MainWindow(QMainWindow):
         if ev.phase == Phase.WAITING_NETWORK:
             self.statusBar().showMessage(ev.message or "网络未连接，任务等待连接…")
         self._update_activity()
+
+    def _on_upgrade_log_count(self, count: int) -> None:
+        title = f"升级日志 ({count})" if count else "升级日志"
+        self.bottom_tabs.setTabText(1, title)
+
+    def _show_upgrade_log(self, filter_text: str = "") -> None:
+        self.bottom_tabs.setCurrentWidget(self.upgrade_log)
+        self.upgrade_log.set_filter(filter_text)
 
     def _on_idle(self) -> None:
         self.header.set_busy(False)
@@ -313,6 +340,8 @@ class MainWindow(QMainWindow):
             self._open_dir(spec)
         elif action == "open_home":
             services.open_url(spec.homepage)
+        elif action == "history":
+            self._show_upgrade_log(spec.name)
         elif action == "ignore":
             self._ignore(app_id)
 
@@ -598,6 +627,7 @@ class MainWindow(QMainWindow):
         if ok and app_id:
             if local:
                 spec = registry.by_id(app_id)
+                before = cache.app_cache(app_id).get("local", "") or "—"
                 phase, needs = drop_install.state_after_install(
                     app_id, local,
                     lexicographic=bool(spec and spec.lexicographic))
@@ -607,6 +637,9 @@ class MainWindow(QMainWindow):
                 if needs is not None:
                     fields["needs_update"] = needs
                 cache.update_app_cache(app_id, **fields)
+                name = spec.name if spec is not None else app_id
+                self.upgrade_log.append_line(
+                    f"拖放安装 {name}: {before} -> {local}")
                 state = ("可更新" if needs else
                          "已是最新" if needs is False else "已刷新")
                 self.activity.append_line(
