@@ -440,8 +440,6 @@ class ActivityPanel(QFrame):
 class UpgradeLogPanel(QFrame):
     """In-memory text log of successful upgrades."""
 
-    countChanged = Signal(int)
-
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("Card")
@@ -468,7 +466,6 @@ class UpgradeLogPanel(QFrame):
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
         self._lines.append(f"[{stamp}] {text}")
         self._refresh()
-        self.countChanged.emit(len(self._lines))
 
     def set_filter(self, text: str) -> None:
         self._filter = text.strip().casefold()
@@ -477,10 +474,6 @@ class UpgradeLogPanel(QFrame):
     def clear_log(self) -> None:
         self._lines.clear()
         self._refresh()
-        self.countChanged.emit(0)
-
-    def count(self) -> int:
-        return len(self._lines)
 
     def _refresh(self) -> None:
         lines = [line for line in self._lines

@@ -106,7 +106,6 @@ class MainWindow(QMainWindow):
 
         self.activity = ActivityPanel(registry)
         self.upgrade_log = UpgradeLogPanel()
-        self.upgrade_log.countChanged.connect(self._on_upgrade_log_count)
         self.bottom_tabs = QTabWidget()
         self.bottom_tabs.addTab(self.activity, "输出")
         self.bottom_tabs.addTab(self.upgrade_log, "升级日志")
@@ -218,10 +217,6 @@ class MainWindow(QMainWindow):
         if ev.phase == Phase.WAITING_NETWORK:
             self.statusBar().showMessage(ev.message or "网络未连接，任务等待连接…")
         self._update_activity()
-
-    def _on_upgrade_log_count(self, count: int) -> None:
-        title = f"升级日志 ({count})" if count else "升级日志"
-        self.bottom_tabs.setTabText(1, title)
 
     def _show_upgrade_log(self, filter_text: str = "") -> None:
         self.bottom_tabs.setCurrentWidget(self.upgrade_log)
