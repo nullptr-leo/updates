@@ -366,6 +366,16 @@ SPECS = (
          post=(kill("Xmind.exe"), remove_shortcut("XMind"))),
 
     # ---------------------------------------------------------------- 媒体
+    make("guoheview", "果核看图", "媒体",
+         "https://pic.ghxi.com/zh/changelog",
+         r"C:\Program Files\GuoheView",
+         exe("GuoheView.exe"),
+         RemoteSpec(url="https://rj.lovestu.com/download/gh_view?channel=beta",
+                    kind=RemoteKind.JSON, pattern="data.version"),
+         from_response(ResponseKind.JSON, "data.files.1.url"),
+         extract(DeployMode.SUBDIR_GLOB, "GuoheViewPortable"),
+         post=(kill("GuoheView.exe"), kill("GuoheView-Updater.exe"))),
+
     make("ffmpeg", "FFmpeg", "媒体",
          "https://github.com/BtbN/FFmpeg-Builds/releases/latest", "ffmpeg",
          LocalSpec(kind=LocalKind.COMMAND, target="ffmpeg -version",
