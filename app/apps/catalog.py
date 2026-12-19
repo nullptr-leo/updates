@@ -123,6 +123,15 @@ SPECS = (
          extract(DeployMode.OVERWRITE),
          post=(kill("Everything.exe"),)),
 
+    make("arke", "Arke", "系统",
+         "https://github.com/Koimsurai/Arke/",
+         r"C:\Program Files\Arke", exe("arke.exe"),
+         regex("https://github.com/Koimsurai/Arke/releases/latest",
+               r"/releases/tag/v([\d\.]+)"),
+         url("https://github.com/Koimsurai/Arke/releases/download/v{version}/arke-{version}-setup.exe"),
+         installer(),
+         post=(kill("arke.exe"),)),
+
     make("heukms", "HEU KMS Activator", "系统",
          "https://github.com/zbezj/HEU_KMS_Activator/releases/latest",
          "HEU KMS Activator",
