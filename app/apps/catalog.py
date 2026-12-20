@@ -132,6 +132,15 @@ SPECS = (
          installer(),
          post=(kill("arke.exe"),)),
 
+    make("argus", "Argus", "系统",
+         "https://github.com/Ray-lea/Argus",
+         r"C:\Program Files\Argus", exe("argus.exe"),
+         regex("https://github.com/Ray-lea/Argus/releases/latest",
+               r"/releases/tag/v([\d\.]+)"),
+         url("https://github.com/Ray-lea/Argus/releases/download/v{version}/Argus_{version}_x64-setup.exe"),
+         installer(),
+         post=(kill("argus.exe"),)),
+
     make("heukms", "HEU KMS Activator", "系统",
          "https://github.com/zbezj/HEU_KMS_Activator/releases/latest",
          "HEU KMS Activator",
