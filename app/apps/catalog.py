@@ -148,6 +148,16 @@ SPECS = (
          installer(),
          post=(kill("argus.exe"),)),
 
+    make("contextmenumgrplus", "Context Menu Manager Plus", "系统",
+         "https://github.com/PLFJY/ContextMenuMgr",
+         r"C:\Program Files\Context Menu Manager Plus",
+         product("ContextMenuManagerPlus.exe"),
+         regex("https://github.com/PLFJY/ContextMenuMgr/releases.atom",
+               r"<entry>[\s\S]*?<title>v?(\d+(?:\.\d+)*)"),
+         url("https://github.com/PLFJY/ContextMenuMgr/releases/download/v{version}/ContextMenuMgrPlus-{version}-x64-framework-dependent-Setup.exe"),
+         inno_installer(),
+         post=(kill("ContextMenuManagerPlus.exe"),)),
+
     make("heukms", "HEU KMS Activator", "系统",
          "https://github.com/zbezj/HEU_KMS_Activator/releases/latest",
          "HEU KMS Activator",
