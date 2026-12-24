@@ -209,10 +209,11 @@ class UpdateEngine:
         if spec.local is None:
             return ""
         install_dir = ctx.install_dir() if spec.install_dirs else ""
-        return services.get_local_version(
+        raw = services.get_local_version(
             spec.local, install_dir,
             hooks=self.hooks.get("local", {}), ctx=ctx,
         )
+        return _transform(raw, spec.local.transform)
 
     def installed_version(self, spec: AppSpec,
                           token: CancellationToken | None = None) -> str:

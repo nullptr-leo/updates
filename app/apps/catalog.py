@@ -125,7 +125,9 @@ SPECS = (
 
     make("arke", "Arke", "系统",
          "https://github.com/Koimsurai/Arke/",
-         r"C:\Program Files\Arke", exe("arke.exe"),
+         r"C:\Program Files\Arke",
+         LocalSpec(kind=LocalKind.PRODUCT, target="arke.exe",
+                   transform=VersionTransform.PRERELEASE_DOT),
          regex("https://github.com/Koimsurai/Arke/releases.atom",
                r"<entry>[\s\S]*?<title>(?:Arke\s+)?v?(\d+(?:\.\d+)*-[A-Za-z0-9.]+)</title>"
                r"||<entry>[\s\S]*?<title>(?:Arke\s+)?v?(\d+(?:\.\d+)*)</title>",

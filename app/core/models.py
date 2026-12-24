@@ -257,12 +257,14 @@ class LocalSpec:
     """How to read the installed version.
 
     ``target`` is the file (or command) to read, ``pattern`` the regex or
-    format string the kind needs, ``custom`` the name of a "local" hook.
+    format string the kind needs, ``custom`` the name of a "local" hook;
+    ``transform`` post-processes the raw version string like RemoteSpec.
     """
     kind: LocalKind = LocalKind.EXE
     target: str = ""
     pattern: str = ""
     custom: str = ""
+    transform: VersionTransform | None = None
 
 
 @dataclass(frozen=True)
