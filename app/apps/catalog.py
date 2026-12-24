@@ -126,9 +126,11 @@ SPECS = (
     make("arke", "Arke", "系统",
          "https://github.com/Koimsurai/Arke/",
          r"C:\Program Files\Arke", exe("arke.exe"),
-         regex("https://github.com/Koimsurai/Arke/releases/latest",
-               r"/releases/tag/v([\d\.]+)"),
-         url("https://github.com/Koimsurai/Arke/releases/download/v{version}/arke-{version}-setup.exe"),
+         regex("https://github.com/Koimsurai/Arke/releases.atom",
+               r"<entry>[\s\S]*?<title>(?:Arke\s+)?v?(\d+(?:\.\d+)*-[A-Za-z0-9.]+)</title>"
+               r"||<entry>[\s\S]*?<title>(?:Arke\s+)?v?(\d+(?:\.\d+)*)</title>",
+               transform=VersionTransform.PRERELEASE_DOT),
+         url("https://github.com/Koimsurai/Arke/releases/download/v{raw_version}/arke-{raw_version}-setup.exe"),
          installer(),
          post=(kill("arke.exe"),)),
 
