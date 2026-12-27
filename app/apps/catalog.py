@@ -532,6 +532,16 @@ SPECS = (
          url("https://www.foxmail.com//win/download"), installer(),
          post=(kill("Foxmail.exe"), remove_shortcut("Foxmail"))),
 
+    make("mailx", "MailX", "通讯",
+         "https://github.com/GuqierMcl/MailX",
+         r"C:\Program Files\MailX",
+         product("mailx-desktop.exe"),
+         regex("https://github.com/GuqierMcl/MailX/releases.atom",
+               r"<entry>[\s\S]*?<title>MailX\s+v?(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"),
+         url("https://github.com/GuqierMcl/MailX/releases/download/v{raw_version}/MailX_{raw_version}_windows-x64-setup.exe"),
+         nsis_installer(),
+         post=(kill("mailx-desktop.exe"), kill("mailx-mcp.exe"))),
+
     make("meeting", "腾讯会议", "通讯",
          "https://meeting.tencent.com/download.html", (r"Tencent\WeMeet",),
          exe("wemeetapp.exe"),
