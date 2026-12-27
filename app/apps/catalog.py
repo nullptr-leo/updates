@@ -298,6 +298,16 @@ SPECS = (
          inno_installer("/mergetasks=!desktopicon,!quicklaunchicon"),
          post=(kill("Listary.exe"),)),
 
+    make("lumen", "Lumen", "效率",
+         "https://github.com/Surfire/Lumen",
+         r"C:\Program Files\Lumen",
+         installed("Lumen"),
+         regex("https://github.com/Surfire/Lumen/releases.atom",
+               r"<entry>[\s\S]*?<title>Lumen\s+v?(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"),
+         url("https://github.com/Surfire/Lumen/releases/download/v{raw_version}/Lumen-{raw_version}-win64-setup.exe"),
+         inno_installer(),
+         post=(kill("lumen-win.exe"),)),
+
     make("motrix", "Motrix", "效率",
          "https://github.com/agalwood/Motrix/releases/latest", "Motrix",
          exe("Motrix.exe"),
