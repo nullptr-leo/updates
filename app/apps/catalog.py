@@ -399,7 +399,7 @@ SPECS = (
          exe("GuoheView.exe"),
          RemoteSpec(url="https://rj.lovestu.com/download/gh_view?channel=beta",
                     kind=RemoteKind.JSON, pattern="data.version"),
-         from_response(ResponseKind.JSON, "data.files.1.url"),
+         from_response(ResponseKind.JSON, "data.files.2.url"),
          extract(DeployMode.SUBDIR_GLOB, "GuoheViewPortable"),
          post=(kill("GuoheView.exe"), kill("GuoheView-Updater.exe"))),
 
