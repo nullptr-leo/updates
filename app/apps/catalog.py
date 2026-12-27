@@ -387,6 +387,16 @@ SPECS = (
          installer(),
          post=(kill("TickTick.exe"),)),
 
+    make("typedown", "TypeDown", "效率",
+         "https://github.com/DejavuMoe/TypeDown",
+         r"C:\Program Files\TypeDown",
+         product("TypeDown.exe"),
+         regex("https://github.com/DejavuMoe/TypeDown/releases.atom",
+               r"<entry>[\s\S]*?<title>v?(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"),
+         url("https://github.com/DejavuMoe/TypeDown/releases/download/v{raw_version}/TypeDown-{raw_version}-windows-x86_64.zip"),
+         extract(DeployMode.OVERWRITE),
+         post=(kill("TypeDown.exe"),)),
+
     make("workreview", "Work Review", "效率",
          "https://github.com/wm94i/Work-Review",
          r"C:\Program Files\Work Review", product("Work_Review.exe"),
