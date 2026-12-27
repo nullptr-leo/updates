@@ -176,6 +176,16 @@ SPECS = (
          extract(DeployMode.COPY_FILE, "HEU_KMS_Activator*"),
          post=(custom_post("heukms_cleanup"),)),
 
+    make("mihome", "MiHome", "系统",
+         "https://github.com/qingkong9579/mihome-app",
+         r"C:\Program Files\MI\MiHome",
+         product("mihome-gpui.exe"),
+         regex("https://github.com/qingkong9579/mihome-app/releases.atom",
+               r"<entry>[\s\S]*?<title>v?(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"),
+         url("https://github.com/qingkong9579/mihome-app/releases/download/v{raw_version}/mihome-gpui-{raw_version}-win64.zip"),
+         extract(DeployMode.OVERWRITE),
+         post=(kill("mihome-gpui.exe"),)),
+
     make("oosu", "O&O ShutUp10", "系统",
          "https://www.oo-software.com/en/download/current/ooshutup10", "OOSU",
          exe("OOSU10.exe"),
