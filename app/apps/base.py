@@ -23,6 +23,11 @@ def product(target: str) -> LocalSpec:
     return LocalSpec(kind=LocalKind.PRODUCT, target=target)
 
 
+def installed(name: str, pattern: str = "") -> LocalSpec:
+    """Read DisplayVersion of a Windows installed app from the Uninstall keys."""
+    return LocalSpec(kind=LocalKind.INSTALLED, target=name, pattern=pattern)
+
+
 def regex(url: str, pattern: str, **kwargs) -> RemoteSpec:
     return RemoteSpec(url=url, kind=RemoteKind.REGEX, pattern=pattern, **kwargs)
 

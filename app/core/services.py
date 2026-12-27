@@ -34,6 +34,11 @@ try:
 except ImportError:  # pragma: no cover - allows core import on non-Windows
     win32api = None
 
+try:
+    import winreg
+except ImportError:  # pragma: no cover - allows core import on non-Windows
+    winreg = None
+
 # Interval used when a task is suspended in "等待连接".
 NETWORK_POLL_SECONDS = 2.0
 
@@ -198,7 +203,8 @@ def _local_target_present(root: str, local: LocalSpec | None) -> bool:
     """Whether a candidate directory actually contains the app's files."""
     if local is None or not local.target:
         return True
-    if local.kind in (LocalKind.APPX, LocalKind.COMMAND, LocalKind.CUSTOM):
+    if local.kind in (LocalKind.APPX, LocalKind.INSTALLED, LocalKind.COMMAND,
+                      LocalKind.CUSTOM):
         return True
     if local.kind == LocalKind.GLOB:
         return bool(glob.glob(os.path.join(root, local.target)))
@@ -302,6 +308,77 @@ def get_appx_version(package_name: str) -> str:
     raise NotInstalled(f"未找到 AppX 包: {package_name}")
 
 
+def get_installed_app_version(name: str, pattern: str = "") -> str:
+    """Read DisplayVersion of an installed app from Windows' Uninstall keys.
+
+    Covers 64-bit machine, 32-bit machine (WOW6432Node) and per-user installs.
+    ``name`` matches DisplayName (exact > prefix > substring), or ``pattern``
+    overrides the match with a regular expression.
+    """
+    if winreg is None:
+        raise QueryFailed("仅 Windows 支持查询已安装应用版本")
+    roots = (
+        (winreg.HKEY_LOCAL_MACHINE,
+         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_LOCAL_MACHINE,
+         r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_CURRENT_USER,
+         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+    )
+    needle = name.strip().lower()
+    found: list[tuple[int, str]] = []
+    for hive, path in roots:
+        try:
+            with winreg.OpenKey(hive, path) as root:
+                index = 0
+                while True:
+                    try:
+                        subkey = winreg.EnumKey(root, index)
+                    except OSError:
+                        break
+                    index += 1
+                    try:
+                        with winreg.OpenKey(root, subkey) as key:
+                            display = str(
+                                winreg.QueryValueEx(key, "DisplayName")[0] or ""
+                            ).strip()
+                            if not display:
+                                continue
+                            try:
+                                if winreg.QueryValueEx(key, "SystemComponent")[0] == 1:
+                                    continue
+                            except OSError:
+                                pass
+                            version = str(
+                                winreg.QueryValueEx(key, "DisplayVersion")[0] or ""
+                            ).strip()
+                    except OSError:
+                        continue
+                    if pattern:
+                        priority = 1 if re.search(pattern, display, re.I) else 0
+                    else:
+                        lower = display.lower()
+                        priority = (3 if lower == needle else
+                                    2 if lower.startswith(needle + " ") else
+                                    1 if needle and needle in lower else 0)
+                    if priority and version:
+                        found.append((priority, version))
+        except OSError:
+            continue
+    if not found:
+        raise NotInstalled(f"未找到已安装应用: {name}")
+
+    def _rank(entry: tuple[int, str]):
+        priority, value = entry
+        try:
+            parsed = pkg_version.parse(value)
+        except Exception:
+            parsed = pkg_version.parse("0")
+        return (priority, parsed)
+
+    return max(found, key=_rank)[1]
+
+
 def get_local_version(local: LocalSpec | None, install_dir: str = "",
                       *, hooks: dict | None = None, ctx=None) -> str:
     if local is None:
@@ -318,6 +395,8 @@ def get_local_version(local: LocalSpec | None, install_dir: str = "",
         return get_product_version(os.path.join(install_dir, local.target))
     if kind == LocalKind.APPX:
         return get_appx_version(local.target)
+    if kind == LocalKind.INSTALLED:
+        return get_installed_app_version(local.target, local.pattern)
     if kind == LocalKind.PARTS:
         parts = get_file_version_parts(os.path.join(install_dir, local.target))
         return local.pattern % parts if local.pattern else "%d.%d.%d.%d" % parts

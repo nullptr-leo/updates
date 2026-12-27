@@ -136,6 +136,7 @@ class LocalKind(Enum):
     EXE = "exe"            # FileVersion of an .exe
     PRODUCT = "product"    # ProductVersion from the localized string table
     APPX = "appx"          # version of an AppX / MSIX package
+    INSTALLED = "installed"  # DisplayVersion of a Windows installed app
     PARTS = "parts"        # FileVersion fields combined through a pattern
     FILE = "file"          # regex over a text file
     GLOB = "glob"          # regex over the first matching file name

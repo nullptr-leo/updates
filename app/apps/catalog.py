@@ -14,8 +14,8 @@ from ..core.models import (
     RemoteKind, RemoteSpec, ResponseKind, VersionTransform,
 )
 from .base import (
-    custom_remote, exe, extract, from_response, inno_installer, installer,
-    make, nsis_installer, product, redirect, regex, url,
+    custom_remote, exe, extract, from_response, inno_installer, installed,
+    installer, make, nsis_installer, product, redirect, regex, url,
     add_to_path, custom_post, delete_registry_key, kill, kill_tree,
     open_install_dir, open_url, remove_shortcut,
 )
@@ -103,6 +103,17 @@ SPECS = (
          url("https://github.com/microsoft/terminal/releases/download/v{version}/Microsoft.WindowsTerminal_{version}_8wekyb3d8bbwe.msixbundle"),
          InstallSpec(kind=InstallKind.DESKTOP),
          note="仅下载到桌面，需手动安装"),
+
+    make("wsm", "WSM", "开发",
+         "https://github.com/mxhm11cr/WSM",
+         r"C:\Program Files\WSM",
+         installed("WSM"),
+         regex("https://github.com/mxhm11cr/WSM/releases.atom",
+               r"<entry>[\s\S]*?<title>(?:WSM\s+)?v?(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"),
+         url("https://github.com/mxhm11cr/WSM/releases/download/v{version}/WSM-Setup-{version}.exe"),
+         inno_installer(),
+         post=(kill("WsmManager.exe"), kill("wsm.exe"), kill("wsmd.exe"),
+               kill("wsmlaunch.exe"))),
 
     # ---------------------------------------------------------------- 系统
     make("autoruns", "Autoruns", "系统",
