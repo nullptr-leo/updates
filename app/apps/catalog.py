@@ -183,7 +183,7 @@ SPECS = (
          regex("https://github.com/qingkong9579/mihome-app/releases.atom",
                r"<entry>[\s\S]*?<title>v?(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"),
          url("https://github.com/qingkong9579/mihome-app/releases/download/v{raw_version}/mihome-gpui-{raw_version}-win64.zip"),
-         extract(DeployMode.OVERWRITE),
+         extract(DeployMode.SUBDIR_GLOB, "mihome-gpui-*-win64"),
          post=(kill("mihome-gpui.exe"),)),
 
     make("oosu", "O&O ShutUp10", "系统",
