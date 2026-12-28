@@ -394,7 +394,7 @@ SPECS = (
          regex("https://github.com/DejavuMoe/TypeDown/releases.atom",
                r"<entry>[\s\S]*?<title>v?(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"),
          url("https://github.com/DejavuMoe/TypeDown/releases/download/v{raw_version}/TypeDown-{raw_version}-windows-x86_64.zip"),
-         extract(DeployMode.OVERWRITE),
+         extract(DeployMode.SUBDIR_GLOB, "TypeDown"),
          post=(kill("TypeDown.exe"),)),
 
     make("workreview", "Work Review", "效率",
