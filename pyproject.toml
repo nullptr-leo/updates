@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "update-scripts"
-version = "2.1.267"
+version = "2.1.268"
 description = "PySide6 desktop updater for Windows applications"
 requires-python = ">=3.10"
 dependencies = [
