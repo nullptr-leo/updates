@@ -84,7 +84,7 @@ class MainWindow(QMainWindow):
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
-        root.setContentsMargins(14, 12, 14, 10)
+        root.setContentsMargins(14, 12, 14, 14)
         root.setSpacing(10)
 
         self.header = HeaderBar(self.version_text or "2.0")
@@ -125,7 +125,7 @@ class MainWindow(QMainWindow):
             handle.setDisabled(True)
             handle.setFixedHeight(0)
         root.addWidget(vertical, 1)
-        self.statusBar().showMessage("就绪")
+        self.activity.append_line("就绪", LogLevel.DEBUG)
 
     def _build_more_menu(self) -> QMenu:
         menu = QMenu(self)
@@ -211,11 +211,12 @@ class MainWindow(QMainWindow):
         if row is not None:
             self.detail.set_row(row)
         if ev.finished and ev.error:
-            self.statusBar().showMessage(
-                f"{ev.app_id}: {ev.error.message}", 8000)
+            self.activity.append_line(
+                f"{ev.app_id}: {ev.error.message}", LogLevel.DEBUG)
         self._update_stats()
         if ev.phase == Phase.WAITING_NETWORK:
-            self.statusBar().showMessage(ev.message or "网络未连接，任务等待连接…")
+            self.activity.append_line(
+                ev.message or "网络未连接，任务等待连接…", LogLevel.DEBUG)
         self._update_activity()
 
     def _show_upgrade_log(self, filter_text: str = "") -> None:
@@ -227,7 +228,7 @@ class MainWindow(QMainWindow):
         done, total = self.pool.progress()
         self.activity.append_line(f"任务进度（{done}/{total}）",
                                   level=LogLevel.DEBUG)
-        self.statusBar().showMessage("任务结束")
+        self.activity.append_line("任务结束", LogLevel.DEBUG)
         self._update_activity()
 
     def _on_selection(self, row) -> None:
@@ -415,7 +416,8 @@ class MainWindow(QMainWindow):
         total, updatable, ok, bad = self.table.counts()
         self.header.set_stats(
             f"共 {total}  ·  可更新 {updatable}  ·  已是最新 {ok}  ·  异常 {bad}")
-        self.statusBar().showMessage(f"上次更新：{cache.last_update_time()}")
+        self.activity.append_line(
+            f"上次更新：{cache.last_update_time()}", LogLevel.DEBUG)
 
     def _update_activity(self) -> None:
         done, total = self.pool.progress()
