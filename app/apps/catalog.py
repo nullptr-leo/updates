@@ -306,7 +306,7 @@ SPECS = (
                r"<entry>[\s\S]*?<title>Lumen\s+v?(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"),
          url("https://github.com/Surfire/Lumen/releases/download/v{raw_version}/Lumen-{raw_version}-win64-setup.exe"),
          inno_installer(),
-         post=(kill("lumen-win.exe"),)),
+         post=(kill("lumen-win.exe"), remove_shortcut("Lumen"))),
 
     make("motrix", "Motrix", "效率",
          "https://github.com/agalwood/Motrix/releases/latest", "Motrix",
